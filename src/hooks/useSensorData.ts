@@ -197,7 +197,7 @@ export function useSensorData(): SensorHookState {
           return;
         }
         const parsed: HistoryRecord[] = Object.entries(val)
-          .map(([id, item]) => {
+          .map(([id, item]): HistoryRecord | null => {
             const ts = parseTimestamp(item.timestamp);
             if (!ts) return null;
             return {
@@ -229,7 +229,7 @@ export function useSensorData(): SensorHookState {
           return;
         }
         const parsed: IrrigationEvent[] = Object.entries(val)
-          .map(([id, item]) => {
+          .map(([id, item]): IrrigationEvent | null => {
             const ts = parseTimestamp(item.timestamp);
             if (!ts) return null;
             return {
