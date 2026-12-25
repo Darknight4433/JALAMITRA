@@ -25,6 +25,12 @@ export function SystemHealthPanel() {
       icon: Radio,
     },
     {
+      label: 'Wi-Fi Signal (RSSI)',
+      value: status.wifiRssi !== null && status.wifiRssi !== undefined ? `${Math.round(status.wifiRssi)} dBm` : '—',
+      ok: status.wifiRssi === null || status.wifiRssi === undefined ? esp32Online : status.wifiRssi > -80,
+      icon: Radio,
+    },
+    {
       label: 'Pump Relay',
       value: status.pumpState ? 'Energized (ON)' : 'Standby (OFF)',
       ok: true,

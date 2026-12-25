@@ -6,6 +6,8 @@ export interface SensorData {
   lastUpdated: number | null;
 }
 
+export type CommandStatus = 'idle' | 'pending' | 'executed' | 'failed';
+
 export interface SystemStatus {
   online: boolean;
   pumpState: boolean;
@@ -13,6 +15,8 @@ export interface SystemStatus {
   lastWatered: number | null;
   wateringCount: number;
   pumpStartedAt?: number | null;
+  wifiRssi?: number | null;
+  heartbeat?: number | null;
 }
 
 export interface ControlState {
@@ -21,6 +25,9 @@ export interface ControlState {
   waterNow: boolean;
   emergencyStop?: boolean;
   commandUpdatedAt?: number;
+  commandStatus?: CommandStatus;
+  commandMessage?: string;
+  lastCommand?: string;
 }
 
 export interface SystemSettings {

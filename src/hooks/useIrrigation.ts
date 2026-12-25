@@ -47,6 +47,8 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
           emergencyStop: false,
           ...(enabled ? { pumpCommand: false } : {}),
           commandUpdatedAt: Date.now(),
+          commandStatus: 'pending',
+          lastCommand: enabled ? 'auto_on' : 'auto_off',
         });
         await appendLog({
           type: 'settings_change',
@@ -80,6 +82,8 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
           waterNow: false,
           emergencyStop: false,
           commandUpdatedAt: Date.now(),
+          commandStatus: 'pending',
+          lastCommand: turnOn ? 'pump_on' : 'pump_off',
         });
         await appendLog({
           type: turnOn ? 'manual_start' : 'manual_stop',
@@ -111,6 +115,8 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
           pumpCommand: false,
           emergencyStop: false,
           commandUpdatedAt: Date.now(),
+          commandStatus: 'pending',
+          lastCommand: 'water_now',
         });
         await appendLog({
           type: 'water_now',
@@ -141,6 +147,8 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
         autoMode: false,
         emergencyStop: true,
         commandUpdatedAt: Date.now(),
+        commandStatus: 'pending',
+        lastCommand: 'emergency_stop',
       });
       await update(ref(database, FIREBASE_PATHS.status), {
         pumpState: false,
@@ -169,6 +177,8 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
       await update(ref(database, FIREBASE_PATHS.control), {
         emergencyStop: false,
         commandUpdatedAt: Date.now(),
+        commandStatus: 'pending',
+        lastCommand: 'clear_emergency_stop',
       });
       await appendLog({
         type: 'info',

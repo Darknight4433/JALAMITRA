@@ -126,6 +126,8 @@ export function useSensorData(): SensorHookState {
             lastWatered: parseTimestamp(val.lastWatered),
             wateringCount: isValidNumber(val.wateringCount) && val.wateringCount >= 0 ? Math.floor(val.wateringCount) : 0,
             pumpStartedAt: parseTimestamp(val.pumpStartedAt),
+            wifiRssi: sanitizeNumber(val.wifiRssi, -120, 0),
+            heartbeat: parseTimestamp(val.heartbeat),
           });
         }
         markResolved();
@@ -146,6 +148,15 @@ export function useSensorData(): SensorHookState {
             waterNow: val.waterNow === true,
             emergencyStop: val.emergencyStop === true,
             commandUpdatedAt: parseTimestamp(val.commandUpdatedAt) ?? undefined,
+            commandStatus:
+              val.commandStatus === 'pending' ||
+              val.commandStatus === 'executed' ||
+              val.commandStatus === 'failed' ||
+              val.commandStatus === 'idle'
+                ? val.commandStatus
+                : 'idle',
+            commandMessage: typeof val.commandMessage === 'string' ? val.commandMessage : undefined,
+            lastCommand: typeof val.lastCommand === 'string' ? val.lastCommand : undefined,
           });
         }
         markResolved();

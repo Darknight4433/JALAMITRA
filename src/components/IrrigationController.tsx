@@ -72,6 +72,27 @@ export function IrrigationController() {
         </div>
       )}
 
+      {/* Command Acknowledgement Status */}
+      {control.commandStatus && control.commandStatus !== 'idle' && (
+        <div className="glass-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs">
+          <span className="text-zinc-400">
+            Last Command:{' '}
+            <code className="font-mono text-zinc-200">{control.lastCommand || 'command'}</code>
+            {control.commandMessage ? ` — ${control.commandMessage}` : ''}
+          </span>
+          <span
+            className={cn(
+              'rounded-full border px-2.5 py-0.5 font-semibold capitalize',
+              control.commandStatus === 'pending' && 'border-amber-500/35 bg-amber-500/15 text-amber-300',
+              control.commandStatus === 'executed' && 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300',
+              control.commandStatus === 'failed' && 'border-rose-500/35 bg-rose-500/35 bg-rose-500/15 text-rose-300',
+            )}
+          >
+            {control.commandStatus}
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Auto Mode Toggle */}
         <div className="glass-panel rounded-2xl p-5">
