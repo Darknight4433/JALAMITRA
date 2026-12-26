@@ -272,13 +272,14 @@ export function useSensorData(): SensorHookState {
   );
 
   const staleThreshold = settings.staleDataSeconds ?? 90;
+  const heartbeatTs = status.heartbeat ?? sensors.lastUpdated;
   const isStale = useMemo(
-    () => isTimestampStale(sensors.lastUpdated, staleThreshold, nowMs),
-    [sensors.lastUpdated, staleThreshold, nowMs],
+    () => isTimestampStale(heartbeatTs, staleThreshold, nowMs),
+    [heartbeatTs, staleThreshold, nowMs],
   );
 
-  // Device is considered online only if status.online is true AND timestamp is not stale (when timestamp exists)
-  const esp32Online = status.online && (sensors.lastUpdated === null ? true : !isStale);
+  // Device is considered online ONLY when status.online is true AND a fresh heartbeat timestamp exists
+  const esp32Online = status.online && heartbeatTs !== null && !isStale;
 
   return {
     sensors,

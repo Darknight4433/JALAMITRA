@@ -104,7 +104,7 @@ export function useAlerts({
         id: 'sensor-missing',
         severity: 'warning',
         title: 'Sensor Reading Missing',
-        message: 'ESP32 is online, but no valid soil or climate sensor readings are present at /farm/sensors.',
+        message: 'ESP8266 is online, but no valid soil or climate sensor readings are present at /farm/sensors.',
         source: 'Sensor Array',
         timestamp: now,
         acknowledged: Boolean(acknowledgedIds['sensor-missing']),
