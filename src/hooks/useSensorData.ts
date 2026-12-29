@@ -65,6 +65,7 @@ function parseTimestamp(value: unknown): number | null {
 export function useSensorData(): SensorHookState {
   const [sensors, setSensors] = useState<SensorData>(EMPTY_SENSORS);
   const [status, setStatus] = useState<SystemStatus>(EMPTY_STATUS);
+  const [statusSoilRaw, setStatusSoilRaw] = useState<number | null>(null);
   const [control, setControl] = useState<ControlState>(EMPTY_CONTROL);
   const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
   const [history, setHistory] = useState<HistoryRecord[]>([]);
@@ -118,16 +119,23 @@ export function useSensorData(): SensorHookState {
         const val = snapshot.val() as Record<string, unknown> | null;
         if (!val) {
           setStatus(EMPTY_STATUS);
+          setStatusSoilRaw(null);
         } else {
+          const rawSoil = sanitizeNumber(val.soil, 0, 4095);
+          setStatusSoilRaw(rawSoil);
           setStatus({
             online: val.online === true,
             pumpState: val.pumpState === true,
             autoMode: val.autoMode === true,
             lastWatered: parseTimestamp(val.lastWatered),
-            wateringCount: isValidNumber(val.wateringCount) && val.wateringCount >= 0 ? Math.floor(val.wateringCount) : 0,
+            wateringCount: isValidNumber(val.wateringCount) && val.wateringCount >= 0
+              ? Math.floor(val.wateringCount)
+              : isValidNumber(val.waterCount) && val.waterCount >= 0
+                ? Math.floor(val.waterCount)
+                : 0,
             pumpStartedAt: parseTimestamp(val.pumpStartedAt),
-            wifiRssi: sanitizeNumber(val.wifiRssi, -120, 0),
-            heartbeat: parseTimestamp(val.heartbeat),
+            wifiRssi: sanitizeNumber(val.wifiRssi ?? val.wifiRSSI, -120, 0),
+            heartbeat: parseTimestamp(val.heartbeat ?? val.lastSeen),
           });
         }
         markResolved();
@@ -262,17 +270,36 @@ export function useSensorData(): SensorHookState {
     };
   }, []);
 
+  const effectiveSensors = useMemo<SensorData>(() => {
+    const soilRaw = sensors.soilRaw ?? statusSoilRaw;
+    let soilMoisture = sensors.soilMoisture;
+    if (soilMoisture === null && soilRaw !== null) {
+      const dry = settings.dryCalibration;
+      const wet = settings.wetCalibration;
+      if (dry !== wet) {
+        const pct = ((dry - soilRaw) / (dry - wet)) * 100;
+        soilMoisture = Math.round(Math.min(100, Math.max(0, pct)));
+      }
+    }
+    return {
+      ...sensors,
+      soilRaw,
+      soilMoisture,
+      lastUpdated: sensors.lastUpdated ?? status.heartbeat ?? null,
+    };
+  }, [sensors, statusSoilRaw, status.heartbeat, settings.dryCalibration, settings.wetCalibration]);
+
   const hasSensorData = useMemo(
     () =>
-      sensors.soilMoisture !== null ||
-      sensors.soilRaw !== null ||
-      sensors.temperature !== null ||
-      sensors.humidity !== null,
-    [sensors],
+      effectiveSensors.soilMoisture !== null ||
+      effectiveSensors.soilRaw !== null ||
+      effectiveSensors.temperature !== null ||
+      effectiveSensors.humidity !== null,
+    [effectiveSensors],
   );
 
   const staleThreshold = settings.staleDataSeconds ?? 90;
-  const heartbeatTs = status.heartbeat ?? sensors.lastUpdated;
+  const heartbeatTs = status.heartbeat ?? effectiveSensors.lastUpdated;
   const isStale = useMemo(
     () => isTimestampStale(heartbeatTs, staleThreshold, nowMs),
     [heartbeatTs, staleThreshold, nowMs],
@@ -282,7 +309,7 @@ export function useSensorData(): SensorHookState {
   const esp32Online = status.online && heartbeatTs !== null && !isStale;
 
   return {
-    sensors,
+    sensors: effectiveSensors,
     status,
     control,
     settings,
