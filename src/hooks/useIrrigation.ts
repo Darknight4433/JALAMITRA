@@ -10,9 +10,10 @@ import {
 interface UseIrrigationOptions {
   currentSoilMoisture: number | null;
   connected: boolean;
+  soilDry?: boolean;
 }
 
-export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationOptions) {
+export function useIrrigation({ currentSoilMoisture, connected, soilDry = false }: UseIrrigationOptions) {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -52,8 +53,9 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
         });
         await update(ref(database, 'farm/command'), {
           auto: enabled,
+          manualPump: enabled ? false : false,
           emergencyStop: false,
-          ...(enabled ? { manualPump: false } : {}),
+          soilDry,
         });
         await appendLog({
           type: 'settings_change',
@@ -95,6 +97,7 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
           manualPump: turnOn,
           waterNow: false,
           emergencyStop: false,
+          soilDry,
         });
         await appendLog({
           type: turnOn ? 'manual_start' : 'manual_stop',
@@ -134,6 +137,7 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
           manualPump: false,
           emergencyStop: false,
           pumpSeconds: durationSeconds,
+          soilDry,
         });
         await appendLog({
           type: 'water_now',
@@ -172,6 +176,7 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
         manualPump: false,
         waterNow: false,
         emergencyStop: true,
+        soilDry,
       });
       await update(ref(database, FIREBASE_PATHS.status), {
         pumpState: false,
@@ -204,7 +209,10 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
         lastCommand: 'clear_emergency_stop',
       });
       await update(ref(database, 'farm/command'), {
+        auto: false,
+        manualPump: false,
         emergencyStop: false,
+        soilDry,
       });
       await appendLog({
         type: 'info',

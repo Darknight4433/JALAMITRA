@@ -12,6 +12,7 @@ function useFarmController() {
   const irrigation = useIrrigation({
     currentSoilMoisture: data.sensors.soilMoisture,
     connected: firebase.connected,
+    soilDry: data.soilDry,
   });
   const alertState = useAlerts({
     firebase,

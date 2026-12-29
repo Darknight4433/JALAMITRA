@@ -16,7 +16,9 @@ import { LiveChart } from '@/components/LiveChart';
 import { formatRelativeTime, formatTimestamp } from '@/lib/utils';
 
 export function DashboardPage() {
-  const { sensors, status, control, settings, history, isStale, esp32Online } = useFarm();
+  const { firebase, sensors, status, control, settings, history, isStale, esp32Online, soilDry, irrigation } = useFarm();
+  const pumpIsActive = status.pumpState || control.pumpCommand;
+  const controlDisabled = !firebase.connected || Boolean(irrigation.busy) || Boolean(control.emergencyStop);
 
   const recentMoisture = useMemo(
     () =>
@@ -29,6 +31,45 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* Quick Pump Control (Front Page) */}
+      <div className="glass-panel flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className={pumpIsActive ? 'flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400' : 'flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800 text-zinc-400'}>
+            <Power className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-100">
+              Pump Quick Control{' '}
+              <span className={pumpIsActive ? 'ml-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300' : 'ml-1.5 rounded-full border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-zinc-400'}>
+                {pumpIsActive ? 'ON' : 'OFF'}
+              </span>
+            </h3>
+            <p className="text-xs text-zinc-400">
+              {control.autoMode ? 'Automatic mode' : 'Manual mode'} • Simulated soil: {soilDry ? 'DRY' : 'WET'}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!firebase.connected || Boolean(irrigation.busy)}
+            onClick={() => void irrigation.setSoilDry(!soilDry)}
+            className={soilDry ? 'rounded-xl border border-amber-400/50 bg-amber-500/20 px-3.5 py-2 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/30 disabled:opacity-50' : 'rounded-xl border border-sky-400/50 bg-sky-500/20 px-3.5 py-2 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/30 disabled:opacity-50'}
+          >
+            Soil: {soilDry ? 'DRY' : 'WET'}
+          </button>
+          <button
+            type="button"
+            disabled={controlDisabled}
+            onClick={() => void irrigation.setManualPump(!pumpIsActive)}
+            className={pumpIsActive ? 'btn-danger px-4 py-2 text-xs' : 'btn-primary px-4 py-2 text-xs'}
+          >
+            <Power className="h-4 w-4" />
+            {pumpIsActive ? 'Stop Pump' : 'Start Pump'}
+          </button>
+        </div>
+      </div>
+
       {/* Top KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SensorCard
