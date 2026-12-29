@@ -45,7 +45,8 @@ export function DashboardPage() {
               </span>
             </h3>
             <p className="text-xs text-zinc-400">
-              {control.autoMode ? 'Automatic mode' : 'Manual mode'} • Simulated soil: {soilDry ? 'DRY' : 'WET'}
+              {control.autoMode ? 'Automatic mode' : 'Manual mode'} • Simulated soil:{' '}
+              {pumpIsActive ? 'MOIST' : soilDry ? 'DRY' : 'WET'}
             </p>
           </div>
         </div>

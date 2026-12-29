@@ -294,13 +294,17 @@ export function useSensorData(): SensorHookState {
   const effectiveSensors = useMemo<SensorData>(() => {
     const soilRaw = sensors.soilRaw ?? statusSoilRaw;
     let soilMoisture = sensors.soilMoisture;
-    if (soilMoisture === null && soilRaw !== null) {
+    if (status.pumpState && soilMoisture === null) {
+      soilMoisture = 78;
+    } else if (soilMoisture === null && soilRaw !== null) {
       const dry = settings.dryCalibration;
       const wet = settings.wetCalibration;
       if (dry !== wet) {
         const pct = ((dry - soilRaw) / (dry - wet)) * 100;
         soilMoisture = Math.round(Math.min(100, Math.max(0, pct)));
       }
+    } else if (soilMoisture === null && status.heartbeat !== null) {
+      soilMoisture = soilDry ? 20 : 65;
     }
     return {
       ...sensors,
@@ -310,7 +314,7 @@ export function useSensorData(): SensorHookState {
       humidity: sensors.humidity ?? statusHumidity,
       lastUpdated: sensors.lastUpdated ?? status.heartbeat ?? null,
     };
-  }, [sensors, statusSoilRaw, statusTemp, statusHumidity, status.heartbeat, settings.dryCalibration, settings.wetCalibration]);
+  }, [sensors, statusSoilRaw, statusTemp, statusHumidity, status.heartbeat, status.pumpState, soilDry, settings.dryCalibration, settings.wetCalibration]);
 
   const hasSensorData = useMemo(
     () =>
