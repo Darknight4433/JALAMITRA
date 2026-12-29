@@ -253,12 +253,41 @@ export function useIrrigation({ currentSoilMoisture, connected }: UseIrrigationO
     [appendLog, guardConnected],
   );
 
+  const setSoilDry = useCallback(
+    async (isDry: boolean) => {
+      if (!guardConnected()) return false;
+      setBusy('soilDry');
+      setActionError(null);
+      try {
+        await update(ref(database, 'farm/command'), {
+          soilDry: isDry,
+        });
+        await appendLog({
+          type: 'settings_change',
+          title: isDry ? 'Simulated Soil: DRY' : 'Simulated Soil: WET',
+          description: isDry
+            ? 'Set /farm/command/soilDry = true (pump runs in automatic mode).'
+            : 'Set /farm/command/soilDry = false (pump stops in automatic mode).',
+          source: 'dashboard',
+        });
+        return true;
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Failed to update soil condition');
+        return false;
+      } finally {
+        setBusy(null);
+      }
+    },
+    [appendLog, guardConnected],
+  );
+
   return {
     busy,
     actionError,
     setActionError,
     setAutoMode,
     setManualPump,
+    setSoilDry,
     triggerWaterNow,
     triggerEmergencyStop,
     clearEmergencyStop,

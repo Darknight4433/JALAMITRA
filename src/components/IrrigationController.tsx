@@ -12,7 +12,7 @@ import { ConfirmationDialog } from './ConfirmationDialog';
 import { cn, formatDuration } from '@/lib/utils';
 
 export function IrrigationController() {
-  const { firebase, status, control, settings, irrigation } = useFarm();
+  const { firebase, status, control, settings, irrigation, soilDry } = useFarm();
   const [confirmPumpOpen, setConfirmPumpOpen] = useState(false);
   const [confirmEStopOpen, setConfirmEStopOpen] = useState(false);
 
@@ -168,6 +168,71 @@ export function IrrigationController() {
               <Waves className="h-4 w-4 text-emerald-400" />
               {control.waterNow ? 'Queued…' : `Water Now (${formatDuration(settings.pumpDuration)})`}
             </button>
+          </div>
+        </div>
+        {/* Simulated Soil Condition */}
+        <div className="glass-panel rounded-2xl p-5 md:col-span-2">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div
+                className={cn(
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                  soilDry ? 'bg-amber-500/15 text-amber-400' : 'bg-sky-500/15 text-sky-400',
+                )}
+              >
+                <Droplets className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-100">
+                  Simulated Soil Condition{' '}
+                  <span
+                    className={cn(
+                      'ml-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+                      soilDry
+                        ? 'border-amber-500/35 bg-amber-500/15 text-amber-300'
+                        : 'border-sky-500/35 bg-sky-500/15 text-sky-300',
+                    )}
+                  >
+                    {soilDry ? 'DRY' : 'WET'}
+                  </span>
+                </h3>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Writes <code className="font-mono text-zinc-300">soilDry: {soilDry ? 'true' : 'false'}</code>{' '}
+                  to <code className="font-mono text-zinc-300">/farm/command</code>.{' '}
+                  {soilDry
+                    ? 'Pump turns ON in automatic mode.'
+                    : 'Pump stays OFF in automatic mode.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={disabled || !soilDry}
+                onClick={() => void irrigation.setSoilDry(false)}
+                className={cn(
+                  'rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50',
+                  !soilDry
+                    ? 'border-sky-400/50 bg-sky-500/20 text-sky-200'
+                    : 'border-zinc-700 bg-charcoal-800 text-zinc-300 hover:bg-zinc-700/60',
+                )}
+              >
+                WET (false)
+              </button>
+              <button
+                type="button"
+                disabled={disabled || soilDry}
+                onClick={() => void irrigation.setSoilDry(true)}
+                className={cn(
+                  'rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50',
+                  soilDry
+                    ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+                    : 'border-zinc-700 bg-charcoal-800 text-zinc-300 hover:bg-zinc-700/60',
+                )}
+              >
+                DRY (true)
+              </button>
+            </div>
           </div>
         </div>
       </div>

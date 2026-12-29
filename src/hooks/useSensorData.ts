@@ -25,6 +25,7 @@ interface SensorHookState {
   hasSensorData: boolean;
   isStale: boolean;
   esp32Online: boolean;
+  soilDry: boolean;
 }
 
 const EMPTY_SENSORS: SensorData = {
@@ -66,6 +67,7 @@ export function useSensorData(): SensorHookState {
   const [sensors, setSensors] = useState<SensorData>(EMPTY_SENSORS);
   const [status, setStatus] = useState<SystemStatus>(EMPTY_STATUS);
   const [statusSoilRaw, setStatusSoilRaw] = useState<number | null>(null);
+  const [soilDry, setSoilDry] = useState<boolean>(false);
   const [control, setControl] = useState<ControlState>(EMPTY_CONTROL);
   const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
   const [history, setHistory] = useState<HistoryRecord[]>([]);
@@ -172,6 +174,17 @@ export function useSensorData(): SensorHookState {
       handleError,
     );
 
+    const unsubCommand = onValue(
+      ref(database, 'farm/command'),
+      (snapshot) => {
+        const val = snapshot.val() as Record<string, unknown> | null;
+        setSoilDry(val?.soilDry === true);
+      },
+      () => {
+        // Non-fatal if command node doesn't exist yet
+      },
+    );
+
     const unsubSettings = onValue(
       ref(database, FIREBASE_PATHS.settings),
       (snapshot) => {
@@ -264,6 +277,7 @@ export function useSensorData(): SensorHookState {
       unsubSensors();
       unsubStatus();
       unsubControl();
+      unsubCommand();
       unsubSettings();
       unsubHistory();
       unsubLogs();
@@ -320,5 +334,6 @@ export function useSensorData(): SensorHookState {
     hasSensorData,
     isStale,
     esp32Online,
+    soilDry,
   };
 }
