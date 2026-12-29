@@ -67,6 +67,8 @@ export function useSensorData(): SensorHookState {
   const [sensors, setSensors] = useState<SensorData>(EMPTY_SENSORS);
   const [status, setStatus] = useState<SystemStatus>(EMPTY_STATUS);
   const [statusSoilRaw, setStatusSoilRaw] = useState<number | null>(null);
+  const [statusTemp, setStatusTemp] = useState<number | null>(null);
+  const [statusHumidity, setStatusHumidity] = useState<number | null>(null);
   const [soilDry, setSoilDry] = useState<boolean>(false);
   const [control, setControl] = useState<ControlState>(EMPTY_CONTROL);
   const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
@@ -122,12 +124,17 @@ export function useSensorData(): SensorHookState {
         if (!val) {
           setStatus(EMPTY_STATUS);
           setStatusSoilRaw(null);
+          setStatusTemp(null);
+          setStatusHumidity(null);
         } else {
           const rawSoil = sanitizeNumber(val.soil, 0, 4095);
+          const heartbeat = parseTimestamp(val.heartbeat ?? val.lastSeen);
           setStatusSoilRaw(rawSoil);
+          setStatusTemp(sanitizeNumber(val.temp ?? val.temperature, -40, 85));
+          setStatusHumidity(sanitizeNumber(val.humidity, 0, 100));
           setStatus({
-            online: val.online === true,
-            pumpState: val.pumpState === true,
+            online: val.online === true || (val.online === undefined && heartbeat !== null),
+            pumpState: val.pumpState === true || val.pumpStatus === true,
             autoMode: val.autoMode === true,
             lastWatered: parseTimestamp(val.lastWatered),
             wateringCount: isValidNumber(val.wateringCount) && val.wateringCount >= 0
@@ -137,7 +144,7 @@ export function useSensorData(): SensorHookState {
                 : 0,
             pumpStartedAt: parseTimestamp(val.pumpStartedAt),
             wifiRssi: sanitizeNumber(val.wifiRssi ?? val.wifiRSSI, -120, 0),
-            heartbeat: parseTimestamp(val.heartbeat ?? val.lastSeen),
+            heartbeat,
           });
         }
         markResolved();
@@ -299,9 +306,11 @@ export function useSensorData(): SensorHookState {
       ...sensors,
       soilRaw,
       soilMoisture,
+      temperature: sensors.temperature ?? statusTemp,
+      humidity: sensors.humidity ?? statusHumidity,
       lastUpdated: sensors.lastUpdated ?? status.heartbeat ?? null,
     };
-  }, [sensors, statusSoilRaw, status.heartbeat, settings.dryCalibration, settings.wetCalibration]);
+  }, [sensors, statusSoilRaw, statusTemp, statusHumidity, status.heartbeat, settings.dryCalibration, settings.wetCalibration]);
 
   const hasSensorData = useMemo(
     () =>
